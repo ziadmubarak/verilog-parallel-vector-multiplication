@@ -1,6 +1,6 @@
 # Parallel INT8 Vector Dot-Product Engine on FPGA
 
-A parameterisable 1024-element unsigned INT8 vector dot-product engine implemented in Verilog, verified in simulation, and deployed to a Digilent Nexys A7 (Xilinx Artix-7 `xc7a100tcsg324-1`). Four parallelism factors (P = 4, 8, 16, 32) were synthesised and compared to find the optimal performance-per-CLB configuration. **P = 16 was selected as the final design** — it achieves the highest perf/CLB ratio while still meeting timing closure at 100 MHz.
+A parameterisable 1024-element unsigned INT8 vector dot-product engine implemented in Verilog, verified in simulation, and deployed to a Digilent Nexys A7 (Xilinx Artix-7 `xc7a100tcsg324-1`). Four parallelism factors (P = 4, 8, 16, 32) were synthesised and compared to find the optimal performance-per-CLB configuration. **P = 16 was selected as the final design** - it achieves the highest perf/CLB ratio while still meeting timing closure at 100 MHz.
 
 Coursework project for **ELE205 HDL & Programmable Logic**, University of Sheffield, May 2026.
 
@@ -16,9 +16,9 @@ Author: Ziad Mubarak (Reg No. 240133290)
 
 The design pipelines three stages under a five-state Moore FSM (IDLE → LOAD → MULTIPLY → ACCUMULATE → LATCH):
 
-- **Multiplier array** — 16 parallel 8×8 shift-and-add multipliers, each producing a 16-bit product over 8 clock cycles
-- **Adder tree** — 4-level combinational binary tree that reduces the 16 products to a single 20-bit partial sum in one clock cycle
-- **Accumulator** — 26-bit running total across 64 rounds, holding the final result when done
+- **Multiplier array** - 16 parallel 8×8 shift-and-add multipliers, each producing a 16-bit product over 8 clock cycles
+- **Adder tree** - 4-level combinational binary tree that reduces the 16 products to a single 20-bit partial sum in one clock cycle
+- **Accumulator** - 26-bit running total across 64 rounds, holding the final result when done
 
 Input vectors are stored in on-chip BRAM (loaded via `$readmemh` at synthesis time), which avoids the 16,384-pin IOB violation that a naive port-based implementation would trigger.
 
@@ -48,12 +48,12 @@ Synthesis in Vivado 2024.1, targeting `xc7a100tcsg324-1` with a 10 ns clock cons
 
 - Performance = 100 MHz ÷ cycles per result
 - CLB Equivalent = LUTs × 0.2 + FFs × 0.05
-- P = 32 fails timing closure at 100 MHz (WNS = −0.796 ns, 10 failing endpoints) — a five-level adder tree exceeds the 10 ns clock period
+- P = 32 fails timing closure at 100 MHz (WNS = −0.796 ns, 10 failing endpoints) - a five-level adder tree exceeds the 10 ns clock period
 - Doubling P roughly doubles the LUT cost and halves the cycle count; P = 16 hits the sweet spot with the highest perf/CLB of all synthesisable configurations
 
 **Selected design (P = 16)**: 714 LUTs (1.1% of the device), 636 flip-flops (<1%), 1 BRAM (0.5%), 20 bonded IOBs, zero DSP48 blocks. Total power 0.142 W (0.045 W dynamic, 0.097 W static).
 
-Hardware verified on the Nexys A7 with the worst-case all-255s test vector — the LED display correctly renders the 26-bit result of 66,585,600 across two views (SW0 low = low 16 bits, SW0 high = high 10 bits).
+Hardware verified on the Nexys A7 with the worst-case all-255s test vector - the LED display correctly renders the 26-bit result of 66,585,600 across two views (SW0 low = low 16 bits, SW0 high = high 10 bits).
 
 ---
 
@@ -78,9 +78,9 @@ parallel-vector/
 
 Each `src/pXX/` folder contains the full set of files needed to build that configuration in Vivado: `parallel_vector_system_top.v`, `Multiplier_8_by_8.v`, `Adder_Tree.v`, `Accumulator.v`, `vec_a.mem`, `vec_b.mem`, and the Nexys A7 XDC constraints file.
 
-The multiplier module (`Multiplier_8_by_8.v`) is identical across all three configurations — parallelism is controlled at the top level by the number of multiplier instances, not by widening the multiplier itself. Only the top module, adder tree, and accumulator scale with P.
+The multiplier module (`Multiplier_8_by_8.v`) is identical across all three configurations - parallelism is controlled at the top level by the number of multiplier instances, not by widening the multiplier itself. Only the top module, adder tree, and accumulator scale with P.
 
-The P = 8 configuration is included in Table 2 as a data point from the sweep but is not shipped as a separate source folder — its numbers came from an intermediate synthesis run during the design exploration phase.
+The P = 8 configuration is included in Table 2 as a data point from the sweep but is not shipped as a separate source folder - its numbers came from an intermediate synthesis run during the design exploration phase.
 
 ---
 
@@ -114,11 +114,11 @@ The P = 8 configuration is included in Table 2 as a data point from the sweep bu
 
 ## Key design decisions
 
-- **Shift-and-add multipliers over DSP48 blocks** — chosen for algorithmic visibility rather than raw throughput. Zero DSP usage across all P values confirms multipliers implement entirely in LUT-based logic.
-- **BRAM-inferred vector storage** — moving `vec_a` and `vec_b` from top-level ports into internal arrays with `$readmemh` reduced the pin requirement from 16,414 to 20, eliminating the IOB violation without changing the arithmetic datapath.
-- **Combinational adder tree using `+` operator** — Vivado maps this to dedicated FPGA carry-chain logic, significantly more area-efficient than manually instantiated full adders.
-- **Soft-clear signal on the accumulator** — a one-cycle pulse from the FSM at the start of each new computation prevents residual accumulation between consecutive button presses on hardware.
-- **Empirical parallelism ceiling** — the four-point sweep established that P = 32 fails timing closure at 100 MHz, giving a hard empirical upper bound on parallelism rather than an assumed one.
+- **Shift-and-add multipliers over DSP48 blocks** - chosen for algorithmic visibility rather than raw throughput. Zero DSP usage across all P values confirms multipliers implement entirely in LUT-based logic.
+- **BRAM-inferred vector storage** - moving `vec_a` and `vec_b` from top-level ports into internal arrays with `$readmemh` reduced the pin requirement from 16,414 to 20, eliminating the IOB violation without changing the arithmetic datapath.
+- **Combinational adder tree using `+` operator** - Vivado maps this to dedicated FPGA carry-chain logic, significantly more area-efficient than manually instantiated full adders.
+- **Soft-clear signal on the accumulator** - a one-cycle pulse from the FSM at the start of each new computation prevents residual accumulation between consecutive button presses on hardware.
+- **Empirical parallelism ceiling** - the four-point sweep established that P = 32 fails timing closure at 100 MHz, giving a hard empirical upper bound on parallelism rather than an assumed one.
 
 ---
 
@@ -126,10 +126,10 @@ The P = 8 configuration is included in Table 2 as a data point from the sweep bu
 
 Bottom-up decomposition:
 
-- **Multiplier** — 6 cases including worst-case 255 × 255 = 65,025
-- **Adder tree** — 5 cases including worst-case all-max inputs (16 × 65,025 = 1,040,400)
-- **Accumulator** — 6 cases including worst-case running total (64 × 1,040,400 = 66,585,600), directly validating the 26-bit width
-- **Top-level** — 5 end-to-end tests (all-ones, all-zeros, worst-case max, incrementing pattern, random vectors) — all pass, confirming correct datapath behaviour and FSM control
+- **Multiplier** - 6 cases including worst-case 255 × 255 = 65,025
+- **Adder tree** - 5 cases including worst-case all-max inputs (16 × 65,025 = 1,040,400)
+- **Accumulator** - 6 cases including worst-case running total (64 × 1,040,400 = 66,585,600), directly validating the 26-bit width
+- **Top-level** - 5 end-to-end tests (all-ones, all-zeros, worst-case max, incrementing pattern, random vectors) — all pass, confirming correct datapath behaviour and FSM control
 
 ---
 
